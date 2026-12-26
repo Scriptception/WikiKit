@@ -70,6 +70,18 @@ function parseSimpleBlock(source) {
   return config;
 }
 
+// A blank YAML list item can be null. Keep valid tags in frontmatter order.
+function normalizeTags(tags) {
+  const values = Array.isArray(tags) ? tags : [tags];
+  const normalized = [];
+  for (const tag of values) {
+    if (typeof tag !== 'string') continue;
+    const value = tag.trim();
+    if (value) normalized.push(value.toLowerCase());
+  }
+  return normalized;
+}
+
 // --- Utility: Format tag name for display ---
 function formatTagName(tagName) {
   return tagName
@@ -90,8 +102,7 @@ function setWikiKitCSSProperties(plugin) {
 async function renderTagTable(plugin, filePath, container, overrides = {}) {
   container.innerHTML = "";
   const cache = plugin.app.metadataCache.getCache(filePath);
-  const frontmatter = cache?.frontmatter || {};
-  const tags = (frontmatter.tags || []).map(t => t.toLowerCase());
+  const tags = normalizeTags(cache?.frontmatter?.tags);
   
   // Use settings or overrides for tag levels
   const level1 = (overrides.level1 || plugin.settings.level1 || 'area').toLowerCase();
@@ -123,7 +134,7 @@ async function renderTagTable(plugin, filePath, container, overrides = {}) {
       const cache = plugin.app.metadataCache.getCache(page.path);
       if (!cache || !cache.frontmatter) continue;
       const fm = cache.frontmatter;
-      const pageTags = (fm.tags || []).map(t => t.toLowerCase());
+      const pageTags = normalizeTags(fm.tags);
       if (!pageTags.includes(targetAreaTag)) continue;
       
       // Find Level 2 and Level 3 tags (optional)
@@ -358,8 +369,7 @@ function renderInfobox(plugin, source, el, ctx) {
 // --- Helper: Generate Links from Tag Table Data ---
 async function generateLinksFromTagTable(plugin, filePath, overrides = {}) {
   const cache = plugin.app.metadataCache.getCache(filePath);
-  const frontmatter = cache?.frontmatter || {};
-  const tags = (frontmatter.tags || []).map(t => t.toLowerCase());
+  const tags = normalizeTags(cache?.frontmatter?.tags);
   
   // Use settings or overrides for tag levels
   const level1 = (overrides.level1 || plugin.settings.level1 || 'area').toLowerCase();
@@ -390,7 +400,7 @@ async function generateLinksFromTagTable(plugin, filePath, overrides = {}) {
       const cache = plugin.app.metadataCache.getCache(page.path);
       if (!cache || !cache.frontmatter) continue;
       const fm = cache.frontmatter;
-      const pageTags = (fm.tags || []).map(t => t.toLowerCase());
+      const pageTags = normalizeTags(fm.tags);
       if (!pageTags.includes(targetAreaTag)) continue;
       
       // Find Level 2 and Level 3 tags (optional)
@@ -498,7 +508,7 @@ async function renderVaultMap(plugin, container, overrides = {}) {
     if (!cache || !cache.frontmatter) continue;
     
     const fm = cache.frontmatter;
-    const pageTags = (fm.tags || []).map(t => t.toLowerCase());
+    const pageTags = normalizeTags(fm.tags);
     const title = fm.title || page.basename;
     const displayName = title.replace(/^.* - /, '');
     
@@ -557,7 +567,7 @@ async function renderVaultMap(plugin, container, overrides = {}) {
   for (const page of filteredPages) {
     const cache = plugin.app.metadataCache.getCache(page.path);
     if (!cache) continue;
-    const pageAreaTags = (cache.frontmatter?.tags || []).map(t => t.toLowerCase()).filter(tag => tag.startsWith('area/'));
+    const pageAreaTags = normalizeTags(cache.frontmatter?.tags).filter(tag => tag.startsWith('area/'));
     // For each area tag on this page, increment the matching collection's count
     for (const areaTag of pageAreaTags) {
       for (const collection of collections) {
@@ -579,7 +589,7 @@ async function renderVaultMap(plugin, container, overrides = {}) {
       for (const page of filteredPages) {
         const cache = plugin.app.metadataCache.getCache(page.path);
         if (!cache || !cache.frontmatter) continue;
-        const pageTags = (cache.frontmatter.tags || []).map(t => t.toLowerCase().trim());
+        const pageTags = normalizeTags(cache.frontmatter.tags);
         const pageAreas = pageTags.filter(tag => tag.startsWith('area/'));
         const hasSameArea = topicAreas.some(topicArea => pageAreas.includes(topicArea));
         if (hasSameArea) {
